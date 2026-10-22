@@ -18,6 +18,8 @@ class Console {
         void print_char(char c);
         void setBGColor(uint32_t color);
         void setFGColor(uint32_t color);
+        uint32_t getFGColor();
+        uint32_t getBGColor();
     private:
         void newline();
         void scroll();
@@ -39,5 +41,6 @@ Console &console();
 int kprintf(Console &console, const char *format, ...);
 int kprintf(const char *format, ...);
 int kvprintf(const char *format, va_list args);
+int kprintfwarn(const char *format, ...);
 
 #endif // CONSOLE_H

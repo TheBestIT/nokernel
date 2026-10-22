@@ -27,3 +27,11 @@ const ACPI_HEADER* ACPI::find(const char sig[4]) {
 
     return NULL;
 }
+
+bool ACPI::checksum(const void *table, size_t length) {
+    const uint8_t *bytes = static_cast<const uint8_t *>(table);
+    uint8_t sum = 0;
+    for (size_t i = 0; i < length; i++)
+        sum += bytes[i];
+    return sum == 0;
+}

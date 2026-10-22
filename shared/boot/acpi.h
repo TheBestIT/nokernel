@@ -13,8 +13,8 @@ typedef struct  {
     uint32_t OemRevision;
     uint32_t CreatorId;
     uint32_t CreatorRevision;
-    uint64_t Reserved;
 } __attribute__((packed)) ACPI_HEADER;
+static_assert(sizeof(ACPI_HEADER) == 36);
 
 typedef struct {
     char Signature[8]; // "RSD PTR "
@@ -35,5 +35,11 @@ typedef struct {
     uint8_t EndBusNumber;
     uint32_t Reserved;
 } __attribute__((packed)) MCFG_CONFIG_ENTRY;
+
+typedef struct  {
+    ACPI_HEADER Header;
+    uint64_t Reserved;
+    MCFG_CONFIG_ENTRY Entries[];
+} __attribute__((packed)) MCFG_TABLE;
 
 #endif // COMMON_EFI_ACPI_H

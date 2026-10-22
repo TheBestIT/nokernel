@@ -13,6 +13,7 @@ namespace VMM {
         Present   = 1ULL << 0,
         Writable  = 1ULL << 1,
         User      = 1ULL << 2,
+        CacheDisable = 1ULL << 4,
         NoExecute = 1ULL << 63
     };
 
@@ -21,8 +22,8 @@ namespace VMM {
 
     // pml4Phys holds the Table with the information about a page
     // including the physical frame address and the Flags
-    static PhysAddress pml4Phys   = 0;
-    static uint64_t    physOffset = 0;
+    inline PhysAddress pml4Phys   = 0;
+    inline uint64_t    physOffset = 0;
 
     size_t index(VirtAddress virt, int level);
 

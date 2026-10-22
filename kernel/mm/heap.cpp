@@ -6,7 +6,12 @@ void *operator new(size_t size) {
     ASSERT(ptr != nullptr);
     return ptr;
 }
+void *operator new[](size_t size) { return operator new(size); }
+
 void  operator delete(void *ptr) noexcept { Heap::free(ptr); }
+void  operator delete[](void *ptr) noexcept { Heap::free(ptr); }
+void  operator delete(void *ptr, size_t) noexcept { Heap::free(ptr); }
+void  operator delete[](void *ptr, size_t) noexcept { Heap::free(ptr); }
 
 static VirtAddress HeapStart = 0;
 static VirtAddress HeapEnd   = 0;

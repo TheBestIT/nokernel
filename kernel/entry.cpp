@@ -6,6 +6,8 @@
 #include "include/lib/font.h"
 #include "include/dev/console.h"
 #include "include/dev/acpi.h"
+#include "include/dev/pci.h"
+#include "include/dev/modload.h"
 #include "include/arch/x86_64/arch.h"
 
 #include "include/mm/pmm.h"
@@ -48,13 +50,17 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     kprintf("Current loaded font is %ix%i.\nFont file loaded by EFI loader at base address %#x\n", font.CellWidth, font.CellHeight, bootInfo->font.BaseAddress);
     kprintf("RSDP Base is at %#x\n", bootInfo->rsdp);
 
-    ACPI::init(bootInfo);
-    const ACPI_HEADER *mcfg = ACPI::find("MCFG");
-    kprintf("MCFG Entries are %d\n", (mcfg->Length - sizeof(ACPI_HEADER)) / 16);
-
     uint16_t cs;
     __asm__ volatile("movw %%cs, %0" : "=r"(cs)); // moves the content of %cs to cs
     kprintf("The index of the 'cs' register is %#x\n", cs);
+
+    ACPI::init(bootInfo);
+    // use the firmware table directly: Entries[] follows the header in the same memory
+    const MCFG_TABLE *mcfg = (const MCFG_TABLE *)ACPI::find("MCFG");
+    if (mcfg) {
+        PCI::init(mcfg);
+        PCI::enumerate(LoadDriver);
+    } else kprintfwarn("No MCFG table. PCIe is not available\n");
 
     for (;;) __asm__ volatile ("hlt");
 }

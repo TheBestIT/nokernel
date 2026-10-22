@@ -21,17 +21,16 @@ void Console::scroll() {
 
 void Console::newline() {
     this->x = 0;
-    if ((this->y + this->font.CellHeight) / this->font.CellHeight > this->fb->getHeight() / this->font.CellHeight) return this->scroll();
     this->y += this->font.CellHeight;
+    if (this->y + this->font.CellHeight > this->fb->getHeight()) this->scroll();
 }
 
 void Console::print_char(char c) {
     if (c == '\n') return this->newline();
 
-    if ((this->y + this->font.CellHeight) / this->font.CellHeight > this->fb->getHeight() / this->font.CellHeight) {
-        this->scroll();
-    }
-    
+    // wrap before the glyph goes past the right edge
+    if (this->x + this->font.CellWidth > this->fb->getWidth()) this->newline();
+
     uint32_t col = (uint8_t)c % this->font.CellsPerXAxis;
     uint32_t row = (uint8_t)c / this->font.CellsPerXAxis;
 
@@ -52,8 +51,6 @@ void Console::print_char(char c) {
     }
 
     this->x += this->font.CellWidth;
-    if (this->x / this->font.CellWidth > this->fb->getWidth() / this->font.CellWidth) this->newline();
-    
 }
 
 void Console::clear() {
@@ -74,6 +71,14 @@ void Console::setBGColor(uint32_t color) {
 
 void Console::setFGColor(uint32_t color) {
     this->foregroundColor = color;
+}
+
+uint32_t Console::getBGColor() {
+    return this->backgroundColor;
+}
+
+uint32_t Console::getFGColor() {
+    return this->foregroundColor;
 }
 
 void console_init(Framebuffer *fb, font_t font) {
@@ -113,4 +118,17 @@ int kprintf(const char *format, ...) {
 
 int kvprintf(const char *format, va_list args) {
     return _vfctprintf(conout, &console(), format, args);
+}
+
+int kprintfwarn(const char *format, ...) {
+    uint32_t oldColor = console().getFGColor();
+    console().setFGColor(0xFFFFA500); // Orange
+    kprintf("[WARNING] ");
+    console().setFGColor(oldColor);
+
+    va_list args;
+    va_start(args, format);
+    const int ret = _vfctprintf(conout, &console(), format, args);
+    va_end(args);
+    return ret;
 }
