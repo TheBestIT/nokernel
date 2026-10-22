@@ -127,3 +127,13 @@ out:
     if (file) file->Close(file);
     return err;
 }
+
+uint64_t *FindRSDP(EFI_SYSTEM_TABLE *st) {
+    for (UINTN i = 0; i < st->NumberOfTableEntries; i++) {
+        if (CompareGuid(&st->ConfigurationTable[i].VendorGuid, &gEfiACPI20TableGuid, st->BootServices)) {
+            return st->ConfigurationTable[i].VendorTable;
+        }
+    }
+
+    return NULL;
+}

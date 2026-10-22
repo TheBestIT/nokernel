@@ -15,10 +15,28 @@ EFI_GUID gEfiDevicePathProtocolGuid =
 EFI_GUID gEfiFileInfoGuid =
     {0x09576e92, 0x6d3f, 0x11d2, {0x8e,0x39,0x00,0xa0,0xc9,0x69,0x72,0x3b}};
 
+EFI_GUID gEfiACPITableGuid =
+    {0xeb9d2d30, 0x2d88, 0x11d3, {0x9a,0x16,0x00,0x90,0x27,0x3f,0xc1,0x4d}};
+
+EFI_GUID gEfiACPI20TableGuid =
+    {0x8868e871, 0xe4f1, 0x11d3, {0xbc,0x22,0x00,0x80,0xc7,0x3c,0x88,0x81}};
+
 EFI_DEVICE_PATH_PROTOCOL *DevicePathFromHandle(EFI_BOOT_SERVICES *bs, EFI_HANDLE handle) {
     EFI_DEVICE_PATH_PROTOCOL *devicePath;
     if (EFI_ERROR(bs->HandleProtocol(handle, &gEfiDevicePathProtocolGuid, (void **)&devicePath))) {
         return 0;
     }
     return devicePath;
+}
+
+int CompareGuid(const EFI_GUID *guid1, const EFI_GUID *guid2, EFI_BOOT_SERVICES *bs) {
+    if (guid1->Data1 != guid2->Data1) return 0;
+    if (guid1->Data2 != guid2->Data2) return 0;
+    if (guid1->Data3 != guid2->Data3) return 0;
+
+    for (int i = 0; i < 8; i++) {
+        if (guid1->Data4[i] != guid2->Data4[i]) return 0;
+    }
+
+    return 1;
 }

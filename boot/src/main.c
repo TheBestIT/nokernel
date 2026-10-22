@@ -15,7 +15,7 @@
 #include "shared/boot/info.h"
 #include "shared/libs/bitmap.h"
 
-#define BOOTLOADER_VERSION u"1.0.0"
+#define BOOTLOADER_VERSION u"1.1.0"
 
 uint8_t ELF_SIGNATURE[6] = {0x7F, 0x45, 0x4C, 0x46, 0x02, 0x01};
 
@@ -140,6 +140,18 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
     PrintHex(st, physBase);
     Print(st, u"\n\r");
 
+    // Find ACPI RSDP Base Address
+    uint64_t rsdp = FindRSDP(st);
+
+    if (rsdp == 0) {
+        Print(st, u"RSDP Not Found\n\r");
+        goto out;
+    }
+
+    Print(st, u"RSDP Base Address: ");
+    PrintHex(st, rsdp);
+    Print(st, u"\n\r");
+
     // Load assets/terminus32x16.bmp
     Print(st, u"Trying to load assets/terminus32x16.bmp\n\r");
     Bitmap terminus32x16_font;
@@ -193,6 +205,8 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
     bi->fb.pitch    = gop->Mode->Info->PixelsPerScanLine;
     bi->fb.format   = gop->Mode->Info->PixelFormat;
     bi->font        = terminus32x16_font;
+
+    bi->rsdp = rsdp;
 
     err = handover(image, st, entryPhysical, bi); // no return
 out:

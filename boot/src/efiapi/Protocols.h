@@ -13,6 +13,11 @@
 #define EFI_OPEN_PROTOCOL_EXCLUSIVE           0x00000020
 
 typedef struct {
+    EFI_GUID VendorGuid;
+    void *VendorTable;
+} EFI_CONFIGURATION_TABLE;
+
+typedef struct {
     EFI_TABLE_HEADER Hdr;
     CHAR16      *FirmwareVendor;
     uint32_t     FirmwareRevision;
@@ -22,7 +27,7 @@ typedef struct {
     void *RuntimeServices;
     EFI_BOOT_SERVICES *BootServices;
     UINTN NumberOfTableEntries;
-    void *ConfigurationTable;
+    EFI_CONFIGURATION_TABLE *ConfigurationTable;
 } EFI_SYSTEM_TABLE;
 
 _Static_assert(offsetof(EFI_SYSTEM_TABLE, BootServices) == 96, "ST layout");

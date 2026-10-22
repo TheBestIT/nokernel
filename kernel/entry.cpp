@@ -5,6 +5,7 @@
 #include "include/dev/framebuffer.h"
 #include "include/lib/font.h"
 #include "include/dev/console.h"
+#include "include/dev/acpi.h"
 #include "include/arch/x86_64/arch.h"
 
 #include "include/mm/pmm.h"
@@ -12,7 +13,7 @@
 #include "include/mm/heap.h"
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.1.1-PRE"
+#define KERNEL_VERSION "0.1.2-PRE"
 
 void HeapAlloc() {
     size_t HeapInitSize = 0ULL;
@@ -45,6 +46,11 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     console().setFGColor(0xFFFFFFFF);
     kprintf("The framebuffer is loaded at %#x. Screen size is %ix%i\n", bootInfo->fb.base, bootInfo->fb.width, bootInfo->fb.height);
     kprintf("Current loaded font is %ix%i.\nFont file loaded by EFI loader at base address %#x\n", font.CellWidth, font.CellHeight, bootInfo->font.BaseAddress);
+    kprintf("RSDP Base is at %#x\n", bootInfo->rsdp);
+
+    ACPI::init(bootInfo);
+    const ACPI_HEADER *mcfg = ACPI::find("MCFG");
+    kprintf("MCFG Entries are %d\n", (mcfg->Length - sizeof(ACPI_HEADER)) / 16);
 
     uint16_t cs;
     __asm__ volatile("movw %%cs, %0" : "=r"(cs)); // moves the content of %cs to cs
