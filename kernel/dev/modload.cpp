@@ -6,7 +6,7 @@
 namespace ProgIf {
     void AHCI(PCI::PCIDevice &device) {
         kprintf("PCI: Device is a Storage SATA AHCI.\n");
-        AHCI::Load(device);
+        AHCI::Load(device); // binds the AHCI driver to the device
     }
 }
 
@@ -45,6 +45,6 @@ void LoadDriver(PCI::PCIDevice &device) {
             break;
 
         default:
-            kprintfwarn("PCI: No suitable module for device class. Full Class Code: %x.%x.%x\n", device.classCode, device.subClass, device.progIf);
+            kprintfwarn("PCI: No suitable module for device class. Full Class Code: %d.%d.%d\n", device.classCode, device.subClass, device.progIf);
     }
 }

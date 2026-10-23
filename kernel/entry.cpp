@@ -3,19 +3,24 @@
 #include "shared/boot/info.h"
 
 #include "include/dev/framebuffer.h"
-#include "include/lib/font.h"
 #include "include/dev/console.h"
 #include "include/dev/acpi.h"
 #include "include/dev/pci.h"
 #include "include/dev/modload.h"
+#include "include/dev/block.h"
+
 #include "include/arch/x86_64/arch.h"
+
+#include "include/lib/font.h"
+
+#include "include/fs/partitions.h"
 
 #include "include/mm/pmm.h"
 #include "include/mm/vmm.h"
 #include "include/mm/heap.h"
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.1.2-PRE"
+#define KERNEL_VERSION "0.1.4-PRE"
 
 void HeapAlloc() {
     size_t HeapInitSize = 0ULL;
@@ -60,6 +65,8 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     if (mcfg) {
         PCI::init(mcfg);
         PCI::enumerate(LoadDriver);
+        for (size_t deviceIndex = 0; deviceIndex < Block::count(); deviceIndex++)
+            Partitions::scan(Block::get(deviceIndex));
     } else kprintfwarn("No MCFG table. PCIe is not available\n");
 
     for (;;) __asm__ volatile ("hlt");

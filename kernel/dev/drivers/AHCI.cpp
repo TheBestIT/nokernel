@@ -2,12 +2,16 @@
 #include "kernel/include/dev/console.h"
 
 namespace {
-    struct Disk {
-        volatile AHCI::HBA_PORT *port;
-        AHCI::HBA_CMD_HEADER *cmdList;
-        AHCI::HBA_CMD_TABLE *cmdTable;
-        PhysAddress cmdTablePhys;
-        uint64_t sectors;
+    class Disk : public BlockDevice {
+        public:
+            bool read(uint64_t lba, uint16_t count, PhysAddress buffer) override;
+            uint64_t sectors() const override { return sectorCount; }
+
+            volatile AHCI::HBA_PORT *port = nullptr;
+            AHCI::HBA_CMD_HEADER *cmdList = nullptr;
+            AHCI::HBA_CMD_TABLE *cmdTable = nullptr;
+            PhysAddress cmdTablePhys = 0;
+            uint64_t sectorCount = 0;
     };
 
     volatile AHCI::HBA_MEMORY *hba = nullptr;
@@ -63,7 +67,7 @@ Disk *port_init(volatile AHCI::HBA_PORT *port) {
 
     if (!port_start(port)) return nullptr;
 
-    Disk *disk = new Disk{};
+    Disk *disk = new Disk();
     disk->port = port;
     disk->cmdList = (AHCI::HBA_CMD_HEADER *)VMM::phys_to_virt(frameA);
     disk->cmdTable = (AHCI::HBA_CMD_TABLE *)VMM::phys_to_virt(frameB);
@@ -111,7 +115,7 @@ bool identify(Disk *disk) {
 
     if (!issue(disk, 0xEC, 0, 0, phys, 512)) { PMM::free_frame(phys); return false; }
 
-    disk->sectors = *(uint64_t *)&data[100];
+    disk->sectorCount = *(uint64_t *)&data[100];
 
     char model[41];
     for (int i = 0; i < 20; i++) {            // the bytes of each word are swapped
@@ -119,14 +123,14 @@ bool identify(Disk *disk) {
         model[i * 2 + 1] = data[27 + i] & 0xFF;
     }
     model[40] = 0;
-    kprintf("AHCI: \"%s\", %d sectors\n", model, disk->sectors);
+    kprintf("AHCI: \"%s\", %d sectors\n", model, disk->sectors());
 
     PMM::free_frame(phys);
     return true;
 }
 
-bool AHCI::read(size_t disk, uint64_t lba, uint16_t count, PhysAddress buffer) {
-    return issue(disks.get(disk), 0x25, lba, count, buffer, count * 512);
+bool Disk::read(uint64_t lba, uint16_t count, PhysAddress buffer) {
+    return issue(this, 0x25, lba, count, buffer, count * 512); // 0x25 -> READ
 }
 
 bool AHCI::Load(PCI::PCIDevice &device) {
@@ -171,13 +175,14 @@ bool AHCI::Load(PCI::PCIDevice &device) {
         }
 
         disks.push(disk);
+        Block::add(disk);
         kprintf("AHCI: port %d is disk %d\n", i, disks.size() - 1);
     }
 
     if (disks.size() > 0) {
         PhysAddress phys = PMM::alloc_frame();
         uint8_t *sector = (uint8_t *)VMM::phys_to_virt(phys);
-        if (AHCI::read(0, 0, 1, phys))
+        if (disks.get(0)->read(0, 1, phys))
             kprintf("AHCI: LBA 0 ends with %02x %02x\n", sector[510], sector[511]);
         else
             kprintfwarn("AHCI: read of LBA 0 failed\n");

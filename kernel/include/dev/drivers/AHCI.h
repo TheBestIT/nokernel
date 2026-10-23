@@ -2,6 +2,7 @@
 #define DRIVER_AHCI_H
 
 #include "kernel/include/dev/pci.h"
+#include "kernel/include/dev/block.h"
 #include "kernel/include/mm/vmm.h"
 #include "kernel/include/mm/pmm.h"
 #include "lib/common/include/memory.h"
@@ -92,7 +93,6 @@ namespace AHCI {
     };
     static_assert(sizeof(FIS_REG_H2D) == 20);
 
-    bool read(size_t disk, uint64_t lba, uint16_t count, PhysAddress buffer);
     bool Load(PCI::PCIDevice &device);
 }
 
