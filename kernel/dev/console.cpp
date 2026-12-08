@@ -90,9 +90,20 @@ Console &console() {
     return *s_console;
 }
 
+static inline void com1_write(uint8_t c) {
+    __asm__ volatile ("outb %0,%1" :: "a"(c), "Nd"((uint16_t)COM1));
+}
+
 void serialout(char v, void *arg) {
     (void)arg;
-    __asm__ volatile ("outb %0,%1" :: "a"((uint8_t)v), "Nd"((uint16_t)COM1));
+    uint8_t c = (uint8_t)v;
+
+    // QEMU puts the host terminal in raw mode: LF only moves down, so send CR first
+    if (c == '\n') com1_write('\r');
+    // control and non-ASCII bytes can change the state of the host terminal
+    else if ((c < 0x20 && c != '\t') || c >= 0x7F) c = '?';
+
+    com1_write(c);
 };
 
 static void conout(char c, void *arg) {

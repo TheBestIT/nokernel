@@ -1,5 +1,9 @@
 #include "include/math.h"
 
+bool math::isPowerOfTwo(int n) {
+    return (n > 0) && ((n & (n - 1)) == 0);
+}
+
 #ifndef COMMON_NO_FLOAT
 
 int math::round(double x) {

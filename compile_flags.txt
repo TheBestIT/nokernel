@@ -1,0 +1,8 @@
+-I.
+-Iboot/src
+-Iboot/src/include
+-Ikernel/include
+-ffreestanding
+-nostdlib
+-Wall
+-Wextra

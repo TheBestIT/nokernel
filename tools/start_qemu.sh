@@ -53,4 +53,12 @@ case "$DEBUG" in
         ;;
 esac
 
-sudo qemu-system-x86_64 "${ARGS[@]}"
+# QEMU puts the terminal in raw mode for -serial stdio. Restore it when the script exits.
+if [ -t 0 ]; then
+    TTY_STATE=$(stty -g)
+    trap 'stty "$TTY_STATE"; printf "\033[!p\033(B\033[0m"' EXIT
+fi
+
+# OVMF writes ANSI sequences to the serial port. They clear the screen and resize
+# the terminal window (CSI 8;rows;cols t). Remove all CSI sequences from the output.
+sudo qemu-system-x86_64 "${ARGS[@]}" | sed -u 's/\x1b\[[0-9;=?]*[A-Za-z]//g'

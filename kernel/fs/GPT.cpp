@@ -1,6 +1,7 @@
 #include "kernel/include/fs/GPT.h"
 #include "kernel/include/panic.h"
 #include "lib/common/include/vsnprintf.h"
+#include "lib/common/include/math.h"
 
 // GUID on disk is mixed-endian: the first 3 groups are little-endian
 static void guidToString(const uint8_t *guid, char out[37]) {
@@ -15,7 +16,7 @@ static void guidToString(const uint8_t *guid, char out[37]) {
 vector<Partition *> GPT::scan(BlockDevice *device, uint8_t *header) {
     Header *lbaHeader = (Header *)header;
     vector<Partition *> partitions;
-    
+
     // usually 128 entries of 128 bytes = 16 KiB = 32 sectors
     size_t totalPartitionEntries = lbaHeader->PartitionCount;
     size_t partitionEntrySize = lbaHeader->PartitionSize;
@@ -33,7 +34,7 @@ vector<Partition *> GPT::scan(BlockDevice *device, uint8_t *header) {
     }
 
     size_t totalFrames = ALIGN_UP(tableSectors * sectorSize, PMM::FRAME_SIZE) / PMM::FRAME_SIZE;
-    PhysAddress PartitionEntriesLBAPhys = PMM::alloc_frames(totalFrames); 
+    PhysAddress PartitionEntriesLBAPhys = PMM::alloc_frames(totalFrames);
 
     if (PartitionEntriesLBAPhys == 0) {
         kprintfwarn("PMM::alloc_frames() failed\n");
@@ -46,7 +47,7 @@ vector<Partition *> GPT::scan(BlockDevice *device, uint8_t *header) {
         PMM::free_frames(PartitionEntriesLBAPhys, totalFrames);
         return partitions;
     }
-    
+
     for (size_t offset = 0; offset < tableSize; offset += partitionEntrySize) {
         // check if partition is empty
         if (Mem::memcmp(&PartitionEntriesLBAs[offset], ZERO_GUID, 16) == 0) continue;
@@ -69,10 +70,87 @@ vector<Partition *> GPT::scan(BlockDevice *device, uint8_t *header) {
             partition->name[i] = c;
         }
 
-        char partitionGUID[37], diskGUID[37];
+        char partitionGUID[37], diskGUID[37], partitionTypeGUID[37];
         guidToString(partitionHeader->UniqueGUID, partitionGUID);
         guidToString(lbaHeader->GUID, diskGUID);
+        guidToString(partition->typeGUID, partitionTypeGUID);
         kprintf("Found partition '%s' (%s) in GPT device (%s). Sectors: %llu FirstLBA: %llu\n", partition->name, partitionGUID, diskGUID, partition->sectors(), partitionHeader->FirstLBA);
+
+        // identify partition
+        if (Mem::memcmp(partition->typeGUID, ESP_GUID, 16) == 0) { // it's an EFI System Partition, either FAT32/FAT16/FAT12
+            // get first sector
+            PhysAddress PartitionLBA0Phys = PMM::alloc_frame();
+            if (PartitionLBA0Phys == 0) {
+                kprintfwarn("PMM::alloc_frame() failed. Stopping Indexing.\n");
+                break;
+            }
+
+            uint8_t *PartitionLBA0 = (uint8_t *)VMM::phys_to_virt(PartitionLBA0Phys);
+            if (!partition->read(0, 1, PartitionLBA0Phys)) { // this is partitionHeader->FirstLBA + 0
+                kprintfwarn("Couldn't read first LBA of partition. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            // check mbr signature, must be hex 0x55AA
+            if (PartitionLBA0[510] != 0x55 || PartitionLBA0[511] != 0xAA) {
+                kprintfwarn("Missing MBR Signature. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            // check jump at first 3 bytes (either EB .. 09 or E9 .. ..)
+            if (
+                !(PartitionLBA0[0] == 0xEB && PartitionLBA0[2] == 0x90) &&
+                !(PartitionLBA0[0] == 0xE9)
+            ) {
+                kprintfwarn("Missing FATxx Jump. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            // read header
+            FAT::BPB *PartitionLBA0BPB = (FAT::BPB *)PartitionLBA0;
+
+            // check values
+            if (
+                !(
+                    PartitionLBA0BPB->BytesPerSec == 512  ||
+                    PartitionLBA0BPB->BytesPerSec == 1024 ||
+                    PartitionLBA0BPB->BytesPerSec == 2048 ||
+                    PartitionLBA0BPB->BytesPerSec == 4096
+                )
+            ) {
+                kprintfwarn("Invalid BytesPerSec in Partition BPB. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            if (!math::isPowerOfTwo(PartitionLBA0BPB->SecPerClus)) {
+                kprintfwarn("Invalid SecPerClus in Partition BPB. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            if (!(PartitionLBA0BPB->NumFATs >= 1 && PartitionLBA0BPB->RsvdSecCnt >= 1)) {
+                kprintfwarn("Invalid NumFATs or RsvdSecCnt values. Skipping.\n");
+                PMM::free_frame(PartitionLBA0Phys);
+                continue;
+            }
+
+            // valid FATxx!!!
+            if (PartitionLBA0BPB->FATSz16 == 0) { // FAT32
+                FAT::parse32(partition, PartitionLBA0);
+            } else { // FAT16/12
+
+            }
+
+            PMM::free_frame(PartitionLBA0Phys);
+        } else {
+            kprintfwarn("No valid parser for Partition GUID: %s. Skipping.\n", partitionTypeGUID);
+            continue;
+        }
+
         partitions.push(partition);
     }
 

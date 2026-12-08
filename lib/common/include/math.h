@@ -11,6 +11,7 @@
 
 namespace math {
     template<typename T> constexpr T abs(T x) { return (x < 0) ? -x : x; }
+    bool isPowerOfTwo(int n);
 
 // Define COMMON_NO_FLOAT to remove the floating point functions. The kernel has no floating point support.
 #ifndef COMMON_NO_FLOAT
@@ -31,7 +32,6 @@ namespace math {
     inline double pow(double base, double power) { return math::exp( power * math::ln(base) ); }
     inline float pow(float base, float power) { return (float)math::pow((double)base, (double)power); }
 #endif // COMMON_NO_FLOAT
-
     // Integer b^p with exponentiation by squaring in O(log p)
     template<typename T> constexpr T pow(T base, T power) {
         if (power < 0) {
