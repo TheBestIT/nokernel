@@ -1,6 +1,10 @@
 # Flags for the clangd language server (Zed).
 # The include paths are in compile_flags.txt. The flags below agree with the Makefile.
 
+# All files: do not add an #include when a completion is accepted.
+Completion:
+  HeaderInsertion: Never
+---
 # UEFI bootloader: C code, Windows PE target.
 If:
   PathMatch: boot/.*

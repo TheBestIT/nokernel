@@ -7,22 +7,12 @@
 #include "partition.h"
 #include "lib/common/include/vector.h"
 
-// Generic attributes of a FileEntry. Each filesystem converts its own flags to these.
-enum : uint8_t {
-    FILE_DIRECTORY = 0x01,
-    FILE_READ_ONLY = 0x02,
-    FILE_HIDDEN    = 0x04,
-    FILE_SYSTEM    = 0x08,
-};
-
 // One entry of a directory. The filesystem reads the data only when a read is requested.
 struct FileEntry {
     char name[256];
-    uint8_t attribs;   // FILE_* flags
-    uint64_t size;     // 0 for directories
-    uint64_t location; // filesystem-specific (FAT: first cluster)
-
-    bool isDir() const { return attribs & FILE_DIRECTORY; }
+    uint8_t attribs;  // FILE_* flags
+    uint64_t size = 0;    // 0 for directories
+    uint32_t location; // filesystem-specific
 };
 
 class Filesystem {
@@ -42,6 +32,7 @@ class Filesystem {
         Filesystem(Partition *partition) : partition(partition) {}
 
         Partition *partition;
+
 };
 
 #endif // FILESYSTEM_H

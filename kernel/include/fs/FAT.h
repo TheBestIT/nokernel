@@ -135,17 +135,16 @@ namespace FAT {
     };
     static_assert(sizeof(LFNEntry) == 32);
 
-    FAT32Filesystem *parse32(Partition *partition, uint8_t *partitionLBA0);
+    FAT32Filesystem *parse32(Partition *partition, uint8_t *partitionLBA0, const uint8_t uniqueGUID[16], const char name[72]);
 }
 
 class FAT32Filesystem : public Filesystem {
     public:
-        FAT32Filesystem(Partition *partition, const FAT::BS32 *bootSector);
+        FAT32Filesystem(Partition *partition, const FAT::BS32 *bootSector, const uint8_t uniqueGUID[16], const char name[72]);
 
         bool root(FileEntry &out) override;
         bool readDir(const FileEntry &dir, vector<FileEntry> &out) override;
         bool readFile(const FileEntry &file, uint64_t offset, size_t size, uint8_t *dst) override;
-
     private:
         // Gives the next cluster of the chain from the FAT (>= 0x0FFFFFF8 is the end)
         uint32_t nextCluster(uint32_t cluster);
@@ -161,6 +160,11 @@ class FAT32Filesystem : public Filesystem {
 
         // Calculates the LFN checksum of an 11-byte short name
         static uint8_t lfnChecksum(const char name[11]);
+
+        static bool isDir(const FileEntry &file);
+
+        uint8_t _uniqueGUID[16];
+        char _name[72];
 
         // Layout of the partition, in sectors relative to partition LBA 0
         uint32_t bytesPerSec;

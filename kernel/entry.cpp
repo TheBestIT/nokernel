@@ -14,13 +14,14 @@
 #include "include/lib/font.h"
 
 #include "include/fs/partitions.h"
+#include "include/fs/GPT.h"
 
 #include "include/mm/pmm.h"
 #include "include/mm/vmm.h"
 #include "include/mm/heap.h"
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.1.4-PRE"
+#define KERNEL_VERSION "0.1.6-PRE"
 
 void HeapAlloc() {
     size_t HeapInitSize = 0ULL;
@@ -35,6 +36,17 @@ void HeapAlloc() {
 
     VirtAddress HeapStart = 0xFFFFC00000000000;
     Heap::init(HeapStart, HeapInitSize);
+}
+
+void IOTest() {
+    for (size_t i = 0; i < FAT32_Filesystems::count(); i++) {
+        auto *fs = FAT32_Filesystems::get(i);
+
+        FileEntry root;
+        fs->root(root);
+        vector<FileEntry> out;
+        fs->readDir(root, out);
+    }
 }
 
 extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
@@ -67,6 +79,7 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
         PCI::enumerate(LoadDriver);
         for (size_t deviceIndex = 0; deviceIndex < Block::count(); deviceIndex++)
             Partitions::scan(Block::get(deviceIndex));
+        IOTest();
     } else kprintfwarn("No MCFG table. PCIe is not available\n");
 
     for (;;) __asm__ volatile ("hlt");

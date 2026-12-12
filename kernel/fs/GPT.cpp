@@ -3,6 +3,18 @@
 #include "lib/common/include/vsnprintf.h"
 #include "lib/common/include/math.h"
 
+namespace {
+    vector<FAT32Filesystem *> FAT32FS;
+}
+
+size_t FAT32_Filesystems::count() {
+    return FAT32FS.size();
+}
+
+FAT32Filesystem *FAT32_Filesystems::get(size_t index) {
+    return FAT32FS.get(index);
+}
+
 // GUID on disk is mixed-endian: the first 3 groups are little-endian
 static void guidToString(const uint8_t *guid, char out[37]) {
     _snprintf(out, 37, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
@@ -140,7 +152,8 @@ vector<Partition *> GPT::scan(BlockDevice *device, uint8_t *header) {
 
             // valid FATxx!!!
             if (PartitionLBA0BPB->FATSz16 == 0) { // FAT32
-                FAT::parse32(partition, PartitionLBA0);
+                FAT32Filesystem *fs = FAT::parse32(partition, PartitionLBA0, partitionHeader->UniqueGUID, partitionHeader->Name);
+                FAT32FS.push(fs);
             } else { // FAT16/12
 
             }

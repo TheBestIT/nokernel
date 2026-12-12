@@ -11,6 +11,11 @@
 #include "filesystem.h"
 #include "FAT.h"
 
+namespace FAT32_Filesystems {
+    size_t count();
+    FAT32Filesystem *get(size_t index);
+}
+
 namespace GPT {
     // From: https://en.wikipedia.org/wiki/GUID_Partition_Table#Partition_table_header_(LBA_1)
 
@@ -20,7 +25,7 @@ namespace GPT {
         uint32_t Size;
         uint32_t CRC32;
         uint32_t Reserved0;
-        
+
         uint64_t CurrentLBA;
         uint64_t BackupLBA;
         uint64_t FirstUsableLBA;
@@ -43,7 +48,7 @@ namespace GPT {
 
         uint64_t FirstLBA;
         uint64_t LastLBA;
-        
+
         uint64_t Flags;
         char Name[72];
     };
