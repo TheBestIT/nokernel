@@ -4,6 +4,16 @@ bool math::isPowerOfTwo(int n) {
     return (n > 0) && ((n & (n - 1)) == 0);
 }
 
+size_t math::min(size_t x, size_t y) {
+    if (x > y) return y;
+    return x;
+}
+
+size_t math::max(size_t x, size_t y) {
+    if (x > y) return x;
+    return y;
+}
+
 #ifndef COMMON_NO_FLOAT
 
 int math::round(double x) {
@@ -29,7 +39,7 @@ double math::ln(double base) {
 
         currentPow *= ySquared; // y^1 * y^2n -> y^2n+1
     }
-    
+
     return 2.0 * sum;
 }
 
@@ -50,7 +60,7 @@ double _expTaylor(double r) {
 
 double math::exp(double power) {
     // Split power into r and k
-    // power=k+r where k=round(power) and |r| <= 0.5 
+    // power=k+r where k=round(power) and |r| <= 0.5
     int k = math::round(power);
     double r = power - k;
 
@@ -70,7 +80,7 @@ double math::exp(double power) {
     }
 
     if (k < 0) ek = 1.0 / ek;
-    
+
     // e^(k+r) => e^power
     return ek * er;
 }

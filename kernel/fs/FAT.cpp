@@ -1,7 +1,6 @@
 #include "kernel/include/fs/FAT.h"
 #include "fs/filesystem.h"
 #include "fs/partition.h"
-#include "kernel/include/dev/console.h"
 #include "mm/pmm.h"
 #include "lib/common/include/vector.h"
 
@@ -160,17 +159,61 @@ bool FAT32Filesystem::readDir(const FileEntry &dir, vector<FileEntry> &out) {
     }
 
     done:
-        kprintf("Listing Directory: %s\n", dir.name);
-        for (size_t i = 0; i < out.size(); i++) {
-            FileEntry fe = out.get(i);
-            kprintf("%s -> Size: %llu, Attribs: %#x, Location: %llu\n", fe.name, fe.size, fe.attribs, fe.location);
-        }
         PMM::free_frame(clusterPhys);
         return true;
 }
 
+bool FAT32Filesystem::getDirChild(const FileEntry &rootDir, const char name[256], FileEntry &out) {
+    if (!this->isDir(rootDir)) return false;
+
+    vector<FileEntry> rootDirList;
+    this->readDir(rootDir, rootDirList);
+
+    size_t nameLen = strlen(name);
+    size_t childIndex = rootDirList.size();
+
+    for (size_t i = 0; i < rootDirList.size(); i++) {
+        FileEntry fe = rootDirList.get(i);
+        bool check = (Mem::memcmp(fe.name, name, nameLen) == 0);
+        if (check) {
+            childIndex = i;
+            break;
+        }
+    }
+
+    if (childIndex == rootDirList.size()) return false; // not found
+
+    out = rootDirList.get(childIndex);
+    return true;
+}
+
 bool FAT32Filesystem::readFile(const FileEntry &file, uint64_t offset, size_t size, uint8_t *dst) {
-    return false; // TODO
+    if (this->isDir(file)) return false;
+
+    // 1 cluster is this->secPerClus * this->bytesPerSec
+
+    size_t bytesPerCluster = this->secPerClus * this->bytesPerSec;
+
+    PhysAddress fileClusterPhys = PMM::alloc_frame();
+    if (fileClusterPhys == 0) return false;
+    uint8_t *fileClusterAddr = (uint8_t *)VMM::phys_to_virt(fileClusterPhys);
+
+    size_t trueFileSize = math::min(file.size, size);
+
+    // read loop
+    size_t clustersToRead = ALIGN_UP(trueFileSize, bytesPerCluster) / bytesPerCluster;
+    size_t remainingToRead = trueFileSize;
+
+    for (size_t clusterOffset = 0; clusterOffset < clustersToRead && remainingToRead != 0; clusterOffset++) {
+        if (!this->readCluster(file.location + clusterOffset, fileClusterPhys)) return false;
+
+        size_t toRead = remainingToRead >= bytesPerCluster ? math::min(trueFileSize, bytesPerCluster) : remainingToRead;
+        Mem::memcpy(dst + (trueFileSize - remainingToRead), fileClusterAddr, toRead);
+        remainingToRead -= toRead;
+    }
+
+    PMM::free_frame(fileClusterPhys);
+    return true;
 };
 
 FAT32Filesystem *FAT::parse32(Partition *partition, uint8_t *partitionLBA0, const uint8_t uniqueGUID[16], const char name[72]) {

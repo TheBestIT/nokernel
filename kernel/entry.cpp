@@ -21,7 +21,7 @@
 #include "include/mm/heap.h"
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.1.6-PRE"
+#define KERNEL_VERSION "0.1.7-PRE"
 
 void HeapAlloc() {
     size_t HeapInitSize = 0ULL;
@@ -39,13 +39,30 @@ void HeapAlloc() {
 }
 
 void IOTest() {
+    constexpr uint8_t SIGNATURE[] = {0x6e, 0x6f, 0x4b, 0x65, 0x72, 0x6e};
+
     for (size_t i = 0; i < FAT32_Filesystems::count(); i++) {
         auto *fs = FAT32_Filesystems::get(i);
 
         FileEntry root;
         fs->root(root);
-        vector<FileEntry> out;
-        fs->readDir(root, out);
+
+        FileEntry assets;
+        if (!fs->getDirChild(root, "assets", assets)) continue;
+
+        FileEntry file;
+        if (!fs->getDirChild(assets, "signature", file)) continue;
+
+        kprintf("reading file: %s, size: %llu, location: %llu\n", file.name, file.size, file.location);
+
+        uint8_t *buffer = (uint8_t *)Heap::alloc(file.size + 1);
+        fs->readFile(file, 0, file.size, buffer);
+
+        ASSERT(Mem::memcmp(buffer, SIGNATURE, math::min(file.size, sizeof(SIGNATURE))) == 0);
+
+        kprintf("Signature Matches Expected Value.\n");
+
+        Heap::free(buffer);
     }
 }
 

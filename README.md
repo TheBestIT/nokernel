@@ -6,3 +6,22 @@ Using x64 [prebuilt OVMFs](https://github.com/rust-osdev/ovmf-prebuilt) from Tia
 # Bootloader
 References:
 - [systemd-boot](https://github.com/ivandavidov/systemd-boot/blob/master/project/src/sd-boot)
+
+# Kernel
+Current Features and TODO:
+- [x] Framebuffer
+- [x] Memory Allocation
+- [x] X86_64 Interrupts
+- [ ] System Timer
+  - [ ] Event Scheduler
+- [ ] Drivers
+  - [x] AHCI/PCI
+  - [x] GPT Support
+  - [ ] FAT32
+    - [x] Reading
+    - [ ] Writing
+  - [ ] Keyboard
+- [ ] ELF
+  - [ ] Parsing
+  - [ ] Processes
+- [ ] initramfs

@@ -13,3 +13,4 @@ mmd     -i "$IMG@@$OFF" ::/assets ::/EFI ::/EFI/BOOT
 mcopy   -i "$IMG@@$OFF" build/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 mcopy   -i "$IMG@@$OFF" build/kernel.elf ::/kernel.elf
 mcopy   -i "$IMG@@$OFF" assets/fonts/terminus32x16.bmp ::/assets/terminus32x16.bmp
+mcopy   -i "$IMG@@$OFF" assets/signature ::/assets/signature
