@@ -49,8 +49,16 @@ LIB_DEPS := $(LIB_OBJS:.o=.d)
 
 IMG := $(BUILD)/loader.img
 
+# Keyboard locale. The kernel reads it from /assets/locales.
+LOCALE     := $(BUILD)/locales/us.nkloc
+LOCALE_SRC := toolchain/locales/srcs/us.json
+LOCALE_GEN := toolchain/locales/genloc.py
+
+# Files that the ESP folder and the disk image copy to /assets.
+ASSETS := $(LOCALE) assets/fonts/terminus32x16.bmp assets/signature
+
 .PHONY: all esp image run debug run-esp debug-esp run-img debug-img \
-        clean distclean ovmf bootx64 kernel
+        clean distclean ovmf bootx64 kernel locales
 
 all: esp image $(OVMF_CODE)
 
@@ -60,6 +68,7 @@ image: $(IMG)
 bootx64: $(BUILD)/BOOTX64.EFI
 ovmf:    $(OVMF_CODE)
 kernel:  $(KERNEL_ELF)
+locales: $(LOCALE)
 
 # Boot from the build/esp folder.
 run-esp: esp $(OVMF_CODE)
@@ -102,21 +111,24 @@ $(BUILD)/lib/%.o: lib/%.cpp
 	@mkdir -p $(dir $@)
 	$(CLANGXX) $(KERNEL_CXXFLAGS) -c -o $@ $<
 
-$(ESP)/EFI/BOOT/BOOTX64.EFI: $(BUILD)/BOOTX64.EFI $(KERNEL_ELF)
+$(LOCALE): $(LOCALE_SRC) $(LOCALE_GEN) tools/build_locales.sh
+	bash tools/build_locales.sh
+
+$(ESP)/EFI/BOOT/BOOTX64.EFI: $(BUILD)/BOOTX64.EFI $(KERNEL_ELF) $(ASSETS) tools/prepare_esp.sh
 	bash tools/prepare_esp.sh
 
 $(ESP)/kernel.elf: $(KERNEL_ELF)
 	@mkdir -p $(dir $@)
 	cp $< $@
 
-$(IMG): $(BUILD)/BOOTX64.EFI $(KERNEL_ELF)
+$(IMG): $(BUILD)/BOOTX64.EFI $(KERNEL_ELF) $(ASSETS) tools/build_img.sh
 	bash tools/build_img.sh
 
 $(OVMF_CODE):
 	bash tools/fetch_ovmf.sh
 
 clean:
-	rm -rf $(BUILD)/BOOTX64.EFI $(BUILD)/boot $(KERNEL_ELF) $(BUILD)/kernel $(BUILD)/lib $(ESP) $(IMG)
+	rm -rf $(BUILD)/BOOTX64.EFI $(BUILD)/boot $(KERNEL_ELF) $(BUILD)/kernel $(BUILD)/lib $(BUILD)/locales $(ESP) $(IMG)
 
 distclean: clean
 	rm -rf $(BUILD)

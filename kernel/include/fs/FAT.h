@@ -145,7 +145,7 @@ class FAT32Filesystem : public Filesystem {
 
         bool root(FileEntry &out) override;
         bool readDir(const FileEntry &dir, vector<FileEntry> &out) override;
-        bool getDirChild(const FileEntry &rootDir, const char name[256], FileEntry &out);
+        bool getDirChild(const FileEntry &rootDir, const char name[256], FileEntry &out) override;
         bool readFile(const FileEntry &file, uint64_t offset, size_t size, uint8_t *dst) override;
     private:
         // Gives the next cluster of the chain from the FAT (>= 0x0FFFFFF8 is the end)

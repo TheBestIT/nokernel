@@ -38,6 +38,7 @@ void serialout(char v, void *arg);
 void console_init(Framebuffer *fb, font_t font);
 Console &console();
 
+int rawprintf(const char *format, ...);
 int kprintf(Console &console, const char *format, ...);
 int kprintf(const char *format, ...);
 int kvprintf(const char *format, va_list args);

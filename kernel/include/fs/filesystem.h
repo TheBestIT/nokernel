@@ -28,6 +28,9 @@ class Filesystem {
         // Reads 'size' bytes of 'file', from 'offset', into 'dst'
         virtual bool readFile(const FileEntry &file, uint64_t offset, size_t size, uint8_t *dst) = 0;
 
+        // Gets a child dir/file from a parent directory and puts its entry in &out
+        virtual bool getDirChild(const FileEntry &rootDir, const char name[256], FileEntry &out) = 0;
+
     protected:
         Filesystem(Partition *partition) : partition(partition) {}
 

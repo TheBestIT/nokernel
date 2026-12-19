@@ -20,7 +20,7 @@ Current Features and TODO:
   - [ ] FAT32
     - [x] Reading
     - [ ] Writing
-  - [ ] Keyboard
+  - [x] Keyboard
 - [ ] ELF
   - [ ] Parsing
   - [ ] Processes

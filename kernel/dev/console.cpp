@@ -112,7 +112,7 @@ static void conout(char c, void *arg) {
     ((Console *)arg)->print_char(c);
 }
 
-static int rawprintf(const char *format, ...) {
+int rawprintf(const char *format, ...) {
     va_list args;
     va_start(args, format);
     const int ret = _vfctprintf(conout, &console(), format, args);
