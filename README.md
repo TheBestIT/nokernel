@@ -12,7 +12,7 @@ Current Features and TODO:
 - [x] Framebuffer
 - [x] Memory Allocation
 - [x] X86_64 Interrupts
-- [ ] System Timer
+- [x] System Timer
   - [ ] Event Scheduler
 - [ ] Drivers
   - [x] AHCI/PCI

@@ -1,4 +1,5 @@
 #include "kernel/include/dev/console.h"
+#include "kernel/include/dev/PIT.h"
 
 static Console *s_console = nullptr;
 bool ROUTE_TO_COM = true;
@@ -44,7 +45,7 @@ void Console::print_char(char c) {
         uint32_t fileRow  = this->font.BMPImageHeight - 1 - imageRow;
         uint8_t *rowStart = pixels + (uint64_t)fileRow * this->font.Stride
                                    + (uint64_t)x0 * this->font.BitsPerPixel / 8;
-        
+
         uint16_t bits = (uint16_t)((rowStart[0] << 8) | rowStart[1]);
         for (uint32_t gx = 0; gx < this->font.CellWidth; gx++)
             if (bits >> (15 - gx) & 1) this->fb->draw(gx + this->x, gy + this->y, this->foregroundColor);
@@ -111,7 +112,36 @@ static void conout(char c, void *arg) {
     ((Console *)arg)->print_char(c);
 }
 
+static int rawprintf(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    const int ret = _vfctprintf(conout, &console(), format, args);
+    va_end(args);
+    return ret;
+}
+
+int _kprintftime(const char *format, ...) {
+    uint32_t oldColor = console().getFGColor();
+    console().setFGColor(0xFFFFFFFF); // White
+
+    uint64_t now = PIT::ticks();
+    uint64_t s = ALIGN_DOWN(now, 1000) / 1000;
+    uint64_t ms = now % 1000;
+
+    rawprintf("[%llu.%llu] ", s, ms);
+    console().setFGColor(oldColor);
+
+    va_list args;
+    va_start(args, format);
+    const int ret = _vfctprintf(conout, &console(), format, args);
+    va_end(args);
+    return ret;
+}
+
+
 int kprintf(Console &console, const char *format, ...) {
+    _kprintftime("");
+
     va_list args;
     va_start(args, format);
     const int ret = _vfctprintf(conout, &console, format, args);
@@ -120,6 +150,8 @@ int kprintf(Console &console, const char *format, ...) {
 }
 
 int kprintf(const char *format, ...) {
+    _kprintftime("");
+
     va_list args;
     va_start(args, format);
     const int ret = _vfctprintf(conout, &console(), format, args);
@@ -134,7 +166,7 @@ int kvprintf(const char *format, va_list args) {
 int kprintfwarn(const char *format, ...) {
     uint32_t oldColor = console().getFGColor();
     console().setFGColor(0xFFFFA500); // Orange
-    kprintf("[WARNING] ");
+    _kprintftime("[WARNING] ");
     console().setFGColor(oldColor);
 
     va_list args;

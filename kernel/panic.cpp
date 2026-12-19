@@ -40,8 +40,8 @@ int kveprintf(bool serial, const char *format, va_list args) {
         va_start(args, fmt);
         kveprintf((bool)i, fmt, args);
         va_end(args);
-        keprintf((bool)i, "\n  at %s:%d", file, line);
+        keprintf((bool)i, "\n  at %s:%d\n", file, line);
     }
 
     halt();
-} 
+}

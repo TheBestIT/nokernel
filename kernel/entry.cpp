@@ -8,6 +8,7 @@
 #include "include/dev/pci.h"
 #include "include/dev/modload.h"
 #include "include/dev/block.h"
+#include "include/dev/PIT.h"
 
 #include "include/arch/x86_64/arch.h"
 
@@ -21,7 +22,8 @@
 #include "include/mm/heap.h"
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.1.7-PRE"
+#define KERNEL_VERSION "0.1.8-PRE"
+#define PIT_FREQUENCY 1000 // Hz
 
 void HeapAlloc() {
     size_t HeapInitSize = 0ULL;
@@ -68,6 +70,7 @@ void IOTest() {
 
 extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     x86_64::ArchInit(); // Inits GDT, IDT, IRQs, ISRs
+    PIT::init(PIT_FREQUENCY);
     PMM::init(bootInfo);
     VMM::init(bootInfo);
     HeapAlloc(); // Heap!
@@ -81,7 +84,7 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     kprintf("noKernel version %s\n\n", KERNEL_VERSION);
     console().setFGColor(0xFFFFFFFF);
     kprintf("The framebuffer is loaded at %#x. Screen size is %ix%i\n", bootInfo->fb.base, bootInfo->fb.width, bootInfo->fb.height);
-    kprintf("Current loaded font is %ix%i.\nFont file loaded by EFI loader at base address %#x\n", font.CellWidth, font.CellHeight, bootInfo->font.BaseAddress);
+    kprintf("Current loaded font is %ix%i. Font file loaded by EFI loader at base address %#x\n", font.CellWidth, font.CellHeight, bootInfo->font.BaseAddress);
     kprintf("RSDP Base is at %#x\n", bootInfo->rsdp);
 
     uint16_t cs;

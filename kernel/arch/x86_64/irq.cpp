@@ -28,7 +28,7 @@ extern "C" void irq11(void); // Free
 extern "C" void irq12(void); // PS1 Mouse
 extern "C" void irq13(void); // FPU / Coprocessor / Inter-processor
 extern "C" void irq14(void); // Primary ATA HDD
-extern "C" void irq15(void); // Secondary ATA HDD 
+extern "C" void irq15(void); // Secondary ATA HDD
 
 RegistersFunction irq_routines[16] = { 0 };
 
@@ -75,12 +75,11 @@ void IRQ::install() {
     SetIDTGate(43, irq11, 0x08, IDT_INTERRUPT_GATE);
     SetIDTGate(44, irq12, 0x08, IDT_INTERRUPT_GATE);
     SetIDTGate(45, irq13, 0x08, IDT_INTERRUPT_GATE);
-    SetIDTGate(46, irq14, 0x08, IDT_INTERRUPT_GATE);    
+    SetIDTGate(46, irq14, 0x08, IDT_INTERRUPT_GATE);
     SetIDTGate(47, irq15, 0x08, IDT_INTERRUPT_GATE);
 }
 
 void InstallIRQHandler(int irq, void (*handler)(Registers *r)) {
-    kprintf("\nInstalling IRQ %d", irq);
     irq_routines[irq] = handler;
 }
 
