@@ -7,7 +7,7 @@ namespace {
     constexpr uint8_t PIT_CH0_LOHI_SQUARE = 0b00'11'011'0;
 
     volatile uint64_t tick_count = 0;
-    uint32_t actual_frquency = 0;
+    uint32_t actual_frequency = 0;
 }
 
 void _tick(Registers *r) {
@@ -22,7 +22,7 @@ void PIT::init(uint32_t frequency) {
     uint32_t divisor = (frequency == 0) ? 65536 : (BASE_FREQUENCY + frequency / 2) / frequency;
     if (divisor < 2)     divisor = 2;
     if (divisor > 65536) divisor = 65536;
-    actual_frquency = (BASE_FREQUENCY + divisor / 2) / divisor;
+    actual_frequency = (BASE_FREQUENCY + divisor / 2) / divisor;
 
     auto port = Port::Port8Bits();
     port.out(PIT_CH0_LOHI_SQUARE, PIT_COMMAND);
@@ -36,10 +36,10 @@ void PIT::init(uint32_t frequency) {
 
 
 uint64_t PIT::ticks() { return tick_count; }
-uint32_t PIT::frequency() { return actual_frquency; }
+uint32_t PIT::frequency() { return actual_frequency; }
 
 void PIT::sleep_ms(uint32_t ms) {
-    uint64_t needed = (ms / 1000) * actual_frquency + ((ms % 1000) * actual_frquency + 999) / 1000;
+    uint64_t needed = (ms / 1000) * actual_frequency + ((ms % 1000) * actual_frequency + 999) / 1000;
     uint64_t start = tick_count;
 
     while (tick_count - start < needed) {
