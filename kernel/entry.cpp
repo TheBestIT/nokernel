@@ -24,9 +24,12 @@
 #include "include/mm/pmm.h"
 #include "include/mm/vmm.h"
 #include "include/mm/heap.h"
+
+#include "include/scheduler/scheduler.h"
+
 #include "include/panic.h"
 
-#define KERNEL_VERSION "0.2.0-PRE"
+#define KERNEL_VERSION "0.2.1-PRE"
 #define PIT_FREQUENCY 1000 // Hz
 
 void HeapAlloc() {
@@ -94,6 +97,10 @@ void InitKeyboard(Filesystem *bootFs) {
     kStore::set(kStore::Keys::KEYBOARDAVAIL);
 }
 
+void runsIn10Seconds() {
+    kprintf("I Run After 10 Seconds\n");
+}
+
 extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     x86_64::ArchInit(); // Inits GDT, IDT, IRQs, ISRs
     PIT::init(PIT_FREQUENCY);
@@ -130,6 +137,14 @@ extern "C" [[noreturn]] void _start(bootinfo_t *bootInfo) {
     } else kprintfwarn("No MCFG table. PCIe is not available\n");
 
     InitKeyboard(mountedBootFs);
+
+    Scheduler::Event timedEvent;
+    timedEvent.repeats = false;
+    timedEvent.time_ms = SECTOMS(10);
+    timedEvent.handler = runsIn10Seconds;
+
+    auto eventIndex = Scheduler::registerEvent(timedEvent);
+    if (eventIndex != -1) Scheduler::activateEvent(eventIndex);
 
     for (;;) __asm__ volatile ("hlt");
 }

@@ -125,10 +125,10 @@ int _kprintftime(const char *format, ...) {
     console().setFGColor(0xFFFFFFFF); // White
 
     uint64_t now = PIT::ticks();
-    uint64_t s = ALIGN_DOWN(now, 1000) / 1000;
+    uint64_t s = now / 1000;
     uint64_t ms = now % 1000;
 
-    rawprintf("[%llu.%llu] ", s, ms);
+    rawprintf("[%llu.%03llu] ", s, ms);
     console().setFGColor(oldColor);
 
     va_list args;
@@ -160,6 +160,8 @@ int kprintf(const char *format, ...) {
 }
 
 int kvprintf(const char *format, va_list args) {
+    // a panic can occur before console_init: only the serial port is available
+    if (s_console == nullptr) return 0;
     return _vfctprintf(conout, &console(), format, args);
 }
 

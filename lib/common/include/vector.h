@@ -54,6 +54,11 @@ class vector {
             current++;
         }
 
+        void set(T data, size_t index) {
+            if (index >= current) return;
+            array[index] = data;
+        }
+
         T get(size_t index) {
             if (index < current) return array[index];
             return T();

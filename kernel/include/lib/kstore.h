@@ -8,7 +8,8 @@
 namespace kStore {
     enum Keys {
         DISKAVAIL     = 0xa0,
-        KEYBOARDAVAIL = 0xa1
+        KEYBOARDAVAIL = 0xa1,
+        PITAVAIL      = 0xa2
     };
 
     bool set(Keys key);

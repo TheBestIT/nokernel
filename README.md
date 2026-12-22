@@ -13,7 +13,8 @@ Current Features and TODO:
 - [x] Memory Allocation
 - [x] X86_64 Interrupts
 - [x] System Timer
-  - [ ] Event Scheduler
+  - [X] Event Scheduler
+    - [ ] Implement buffer index recycling
 - [ ] Drivers
   - [x] AHCI/PCI
   - [x] GPT Support
@@ -21,6 +22,7 @@ Current Features and TODO:
     - [x] Reading
     - [ ] Writing
   - [x] Keyboard
+    - [ ] Write documentation for the .nkloc format
 - [ ] ELF
   - [ ] Parsing
   - [ ] Processes

@@ -1,20 +1,18 @@
 #include "kernel/include/lib/kstore.h"
-#include "lib/common/include/vector.h"
 
 namespace {
-    vector<kStore::Keys> setreg;
+    constexpr size_t MAX_KEYS = 256;
+    bool setreg[MAX_KEYS];
 }
 
 bool kStore::get(Keys key) {
-    for (size_t i = 0; i < setreg.size(); i++)
-        if (setreg.get(i) == key) return true;
-
-    return false;
+    if ((size_t)key >= MAX_KEYS) return false;
+    return setreg[key];
 }
 
 bool kStore::set(Keys key) {
-    if (get(key)) return false;
+    if ((size_t)key >= MAX_KEYS || setreg[key]) return false;
 
-    setreg.push(key);
+    setreg[key] = true;
     return true;
 }

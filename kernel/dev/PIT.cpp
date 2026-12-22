@@ -1,4 +1,6 @@
 #include "kernel/include/dev/PIT.h"
+#include "kernel/include/lib/kstore.h"
+#include "kernel/include/scheduler/scheduler.h"
 
 namespace {
     constexpr uint16_t PIT_CHANNEL0 = 0x40;
@@ -13,6 +15,7 @@ namespace {
 void _tick(Registers *r) {
     (void)r;
     tick_count = tick_count + 1;
+    Scheduler::_tick();
 }
 
 void PIT::init(uint32_t frequency) {
@@ -32,6 +35,8 @@ void PIT::init(uint32_t frequency) {
     InstallIRQHandler(0, _tick);
 
     asm volatile("push %0\n\tpopf" : : "r"(eflags) : "memory", "cc");
+
+    kStore::set(kStore::Keys::PITAVAIL);
 }
 
 
